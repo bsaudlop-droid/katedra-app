@@ -3,7 +3,6 @@ import {
   ArrowRight,
   KeyRound,
   Mail,
-  Sparkles,
   UserPlus,
   RotateCcw,
   User,
@@ -19,16 +18,13 @@ export default function LoginPage({ onIngresar, onRequiereCrearPassword }) {
     setInstitucionActiva,
     personasDeInstitucion,
     setPersonaActivaId,
-    setModoGlobal,
     iniciarSesionConFirebase,
     registrarCuentaConFirebase,
     enviarCorreoRecuperacionFirebase,
   } = useAuth();
 
   const [modoVista, setModoVista] = useState("login"); // "login" | "registro" | "recuperar"
-  const [email, setEmail] = useState(
-    personasDeInstitucion[0]?.email || "bsaud@ipsur.cl"
-  );
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmarPassword, setConfirmarPassword] = useState("");
   const [nombre, setNombre] = useState("");
@@ -73,7 +69,6 @@ export default function LoginPage({ onIngresar, onRequiereCrearPassword }) {
     );
 
     if (personaEncontrada) {
-      setModoGlobal("persona");
       setPersonaActivaId(personaEncontrada.id);
 
       if (personaEncontrada.debeCrearPassword && typeof onRequiereCrearPassword === "function") {
@@ -201,25 +196,27 @@ export default function LoginPage({ onIngresar, onRequiereCrearPassword }) {
 
           {modoVista === "login" && (
             <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Institución
-                </label>
-                <select
-                  value={institucionActiva?.id || ""}
-                  onChange={(e) => {
-                    const inst = instituciones.find((i) => i.id === e.target.value);
-                    if (inst) setInstitucionActiva(inst);
-                  }}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
-                >
-                  {instituciones.map((inst) => (
-                    <option key={inst.id} value={inst.id}>
-                      {inst.nombre} ({inst.sigla})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {instituciones.length > 0 && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Institución
+                  </label>
+                  <select
+                    value={institucionActiva?.id || ""}
+                    onChange={(e) => {
+                      const inst = instituciones.find((i) => i.id === e.target.value);
+                      if (inst) setInstitucionActiva(inst);
+                    }}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                  >
+                    {instituciones.map((inst) => (
+                      <option key={inst.id} value={inst.id}>
+                        {inst.nombre} ({inst.sigla})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -294,25 +291,27 @@ export default function LoginPage({ onIngresar, onRequiereCrearPassword }) {
 
           {modoVista === "registro" && (
             <form onSubmit={handleRegistro} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Institución
-                </label>
-                <select
-                  value={institucionActiva?.id || ""}
-                  onChange={(e) => {
-                    const inst = instituciones.find((i) => i.id === e.target.value);
-                    if (inst) setInstitucionActiva(inst);
-                  }}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
-                >
-                  {instituciones.map((inst) => (
-                    <option key={inst.id} value={inst.id}>
-                      {inst.nombre} ({inst.sigla})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {instituciones.length > 0 && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Institución
+                  </label>
+                  <select
+                    value={institucionActiva?.id || ""}
+                    onChange={(e) => {
+                      const inst = instituciones.find((i) => i.id === e.target.value);
+                      if (inst) setInstitucionActiva(inst);
+                    }}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                  >
+                    {instituciones.map((inst) => (
+                      <option key={inst.id} value={inst.id}>
+                        {inst.nombre} ({inst.sigla})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -494,18 +493,6 @@ export default function LoginPage({ onIngresar, onRequiereCrearPassword }) {
                 <span>Volver a iniciar sesión</span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => {
-                limpiarMensajes();
-                if (typeof onIngresar === "function") onIngresar();
-              }}
-              className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 py-1 cursor-pointer"
-            >
-              <Sparkles size={14} className="text-sky-600" />
-              <span>Continuar directo al panel de pruebas</span>
-            </button>
           </div>
         </div>
       </div>

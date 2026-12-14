@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   Building2,
@@ -198,13 +198,15 @@ function ClaseVirtualPanel({ puedeGestionar }) {
 function PlataformaContent() {
   const {
     modoGlobal,
-    setModoGlobal,
+    esSuperAdminReal,
+    cargandoSesion,
+    usuarioFirebase,
+    cerrarSesionFirebase,
     instituciones,
     institucionActiva,
     setInstitucionActiva,
     personasDeInstitucion,
     personaActiva,
-    setPersonaActivaId,
     cursosDeInstitucion,
     cursoActivo,
     setCursoSeleccionadoId,
@@ -224,23 +226,37 @@ function PlataformaContent() {
   const [vistaActual, setVistaActual] = useState("inicio");
   const [servicioActivo, setServicioActivo] = useState("historial");
 
-  // Formulario nuevo curso
   const [codigoCurso, setCodigoCurso] = useState("");
   const [nombreCurso, setNombreCurso] = useState("");
   const [horarioCurso, setHorarioCurso] = useState("");
   const [salaCurso, setSalaCurso] = useState("");
 
-  // Formulario nueva persona
   const [nombrePersona, setNombrePersona] = useState("");
   const [rutPersona, setRutPersona] = useState("");
   const [emailPersona, setEmailPersona] = useState("");
   const [passwordPersona, setPasswordPersona] = useState("");
 
-  // Asignación dentro del curso
   const [personaSeleccionadaId, setPersonaSeleccionadaId] = useState("");
   const [rolSeleccionado, setRolSeleccionado] = useState("estudiante");
 
-  if (enLogin) {
+  useEffect(() => {
+    if (cargandoSesion) return;
+    if (usuarioFirebase) {
+      setEnLogin(false);
+    } else {
+      setEnLogin(true);
+    }
+  }, [cargandoSesion, usuarioFirebase]);
+
+  if (cargandoSesion) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-600 flex items-center justify-center text-sm">
+        Verificando sesión...
+      </div>
+    );
+  }
+
+  if (enLogin || !usuarioFirebase) {
     return (
       <LoginPage
         onIngresar={() => {
@@ -268,7 +284,7 @@ function PlataformaContent() {
     setVistaActual("curso");
   }
 
-  const esSuperAdmin = modoGlobal === "superadmin";
+  const esSuperAdmin = modoGlobal === "superadmin" && esSuperAdminReal;
   const esAdminDelegado = modoGlobal === "admin";
   const tieneAccesoTotalInstitucion = esSuperAdmin || esAdminDelegado;
 
@@ -310,7 +326,7 @@ function PlataformaContent() {
 
   function handleCrearCurso(e) {
     e.preventDefault();
-    if (!codigoCurso.trim() || !nombreCurso.trim()) return;
+    if (!codigoCurso.trim() || !nombreCurso.trim() || !institucionActiva) return;
     crearCurso({
       codigo: codigoCurso,
       nombre: nombreCurso,
@@ -635,51 +651,29 @@ function PlataformaContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <select
-              value={modoGlobal}
-              onChange={(e) => {
-                setModoGlobal(e.target.value);
-                setCursoSeleccionadoId(null);
-                setVistaActual("inicio");
-              }}
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium"
-            >
-              <option value="superadmin">Modo: Super Admin</option>
-              <option value="admin">Modo: Admin Delegado</option>
-              <option value="persona">Modo: Persona (Rol por curso)</option>
-            </select>
+            <span className="font-medium bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg">
+              {esSuperAdmin
+                ? "Super Admin"
+                : esAdminDelegado
+                ? "Admin Delegado"
+                : personaActiva?.nombre || usuarioFirebase?.email || "Usuario"}
+            </span>
 
-            <select
-              value={institucionActiva?.id || ""}
-              onChange={(e) => {
-                const inst = instituciones.find((i) => i.id === e.target.value);
-                if (inst) {
-                  setInstitucionActiva(inst);
-                  setVistaActual("inicio");
-                }
-              }}
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-            >
-              {instituciones.map((inst) => (
-                <option key={inst.id} value={inst.id}>
-                  {inst.nombre}
-                </option>
-              ))}
-            </select>
-
-            {modoGlobal === "persona" && (
+            {instituciones.length > 1 && (
               <select
-                value={personaActiva?.id || ""}
+                value={institucionActiva?.id || ""}
                 onChange={(e) => {
-                  setPersonaActivaId(e.target.value);
-                  setCursoSeleccionadoId(null);
-                  setVistaActual("inicio");
+                  const inst = instituciones.find((i) => i.id === e.target.value);
+                  if (inst) {
+                    setInstitucionActiva(inst);
+                    setVistaActual("inicio");
+                  }
                 }}
                 className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
               >
-                {personasLista.map((per) => (
-                  <option key={per.id} value={per.id}>
-                    {per.nombre}
+                {instituciones.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.nombre}
                   </option>
                 ))}
               </select>
@@ -687,12 +681,15 @@ function PlataformaContent() {
 
             <button
               type="button"
-              onClick={() => setEnLogin(true)}
+              onClick={async () => {
+                await cerrarSesionFirebase();
+                setEnLogin(true);
+              }}
               className="inline-flex items-center gap-1.5 border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium px-2.5 py-1.5 rounded-lg cursor-pointer"
-              title="Ir a inicio de sesión"
+              title="Cerrar sesión"
             >
               <LogOut size={13} />
-              <span>Login</span>
+              <span>Salir</span>
             </button>
           </div>
         </div>
@@ -861,7 +858,7 @@ function PlataformaContent() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="text-base font-bold text-slate-900">
-                  Crear curso en {institucionActiva?.nombre}
+                  Crear curso en {institucionActiva?.nombre || "la institución"}
                 </h1>
                 <span className="text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-md">
                   Sección automática: Sección {proximaSeccion}
@@ -953,7 +950,7 @@ function PlataformaContent() {
             >
               <div>
                 <h1 className="text-base font-bold text-slate-900">
-                  Registrar persona en {institucionActiva?.nombre}
+                  Registrar persona en {institucionActiva?.nombre || "la institución"}
                 </h1>
                 <p className="text-xs text-slate-500">
                   Las personas no tienen rol fijo institucional; su rol se asigna dentro de cada curso.

@@ -7,7 +7,7 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
 const AuthContext = createContext();
@@ -102,362 +102,22 @@ export const PERMISOS_BASE_POR_ROL = {
   },
 };
 
-const INSTITUCIONES_INICIALES = [
-  {
-    id: "inst_1",
-    nombre: "Instituto Preuniversitario Sur",
-    sigla: "IPS",
-    adminsDelegados: [
-      { id: "adm_1", nombre: "Camila Rojas", email: "direccion@ipsur.cl" },
-    ],
-    plan: "Institucional",
-    periodo: "Admisión 2026 - Semestre 2",
-    politicaPrerrequisitos: "flexible",
-    activa: true,
-  },
-  {
-    id: "inst_2",
-    nombre: "Colegio Técnico Los Andes",
-    sigla: "CTA",
-    adminsDelegados: [
-      { id: "adm_2", nombre: "Rodrigo Morales", email: "coord@losandes.cl" },
-    ],
-    plan: "Básico",
-    periodo: "Año Escolar 2026",
-    politicaPrerrequisitos: "libre",
-    activa: true,
-  },
-];
-
-const PERSONAS_INICIALES = [
-  {
-    id: "per_1",
-    institucionId: "inst_1",
-    nombre: "Benjamín Saud",
-    rut: "20.456.789-K",
-    email: "bsaud@ipsur.cl",
-    debeCrearPassword: true,
-    fotoUrl: null,
-  },
-  {
-    id: "per_2",
-    institucionId: "inst_1",
-    nombre: "Martina Fuentes",
-    rut: "21.987.654-3",
-    email: "mfuentes@ipsur.cl",
-    debeCrearPassword: true,
-    fotoUrl: null,
-  },
-  {
-    id: "per_3",
-    institucionId: "inst_1",
-    nombre: "Tomás Contreras",
-    rut: "21.334.912-5",
-    email: "tcontreras@ipsur.cl",
-    debeCrearPassword: true,
-    fotoUrl: null,
-  },
-  {
-    id: "per_4",
-    institucionId: "inst_1",
-    nombre: "Sofía Aranda",
-    rut: "19.876.543-2",
-    email: "saranda@ipsur.cl",
-    debeCrearPassword: true,
-    fotoUrl: null,
-  },
-  {
-    id: "per_5",
-    institucionId: "inst_2",
-    nombre: "Carlos Muñoz",
-    rut: "18.234.567-8",
-    email: "cmunoz@losandes.cl",
-    debeCrearPassword: true,
-    fotoUrl: null,
-  },
-];
-
-const CURSOS_INICIALES = [
-  {
-    id: "cur_1",
-    institucionId: "inst_1",
-    codigo: "BIO-101",
-    nombre: "Biología Celular y Molecular",
-    seccion: "Sección 1",
-    horario: "Lun y Mié 17:30 - 19:00",
-    sala: "Sala Virtual 1",
-    prerrequisitosIds: [],
-    serviciosActivos: { ...SERVICIOS_POR_DEFECTO },
-    equipoCurso: [
-      { personaId: "per_1", rolCurso: "encargado", permisos: { ...PERMISOS_BASE_POR_ROL.encargado } },
-      { personaId: "per_4", rolCurso: "participante", permisos: { ...PERMISOS_BASE_POR_ROL.participante } },
-      { personaId: "per_3", rolCurso: "ayudante", permisos: { ...PERMISOS_BASE_POR_ROL.ayudante } },
-      { personaId: "per_2", rolCurso: "estudiante", permisos: { ...PERMISOS_BASE_POR_ROL.estudiante } },
-    ],
-  },
-  {
-    id: "cur_2",
-    institucionId: "inst_1",
-    codigo: "BIO-202",
-    nombre: "Genética y Fisiología Avanzada",
-    seccion: "Sección 1",
-    horario: "Mar y Jue 18:00 - 19:30",
-    sala: "Sala 204",
-    prerrequisitosIds: ["cur_1"],
-    serviciosActivos: { ...SERVICIOS_POR_DEFECTO },
-    equipoCurso: [
-      { personaId: "per_4", rolCurso: "encargado", permisos: { ...PERMISOS_BASE_POR_ROL.encargado } },
-      { personaId: "per_1", rolCurso: "ayudante", permisos: { ...PERMISOS_BASE_POR_ROL.ayudante } },
-      { personaId: "per_2", rolCurso: "estudiante", permisos: { ...PERMISOS_BASE_POR_ROL.estudiante } },
-    ],
-  },
-  {
-    id: "cur_3",
-    institucionId: "inst_1",
-    codigo: "MAT-101",
-    nombre: "Fundamentos de Cálculo y Álgebra",
-    seccion: "Sección 1",
-    horario: "Vie 15:00 - 16:30",
-    sala: "Sala 105",
-    prerrequisitosIds: [],
-    serviciosActivos: { ...SERVICIOS_POR_DEFECTO },
-    equipoCurso: [
-      { personaId: "per_3", rolCurso: "encargado", permisos: { ...PERMISOS_BASE_POR_ROL.encargado } },
-      { personaId: "per_1", rolCurso: "estudiante", permisos: { ...PERMISOS_BASE_POR_ROL.estudiante } },
-    ],
-  },
-  {
-    id: "cur_4",
-    institucionId: "inst_2",
-    codigo: "FIS-3M",
-    nombre: "Física Mecánica 3° Medio",
-    seccion: "Sección 1",
-    horario: "Vie 10:00 - 11:30",
-    sala: "Lab. Ciencias",
-    prerrequisitosIds: [],
-    serviciosActivos: { ...SERVICIOS_POR_DEFECTO },
-    equipoCurso: [
-      { personaId: "per_5", rolCurso: "encargado", permisos: { ...PERMISOS_BASE_POR_ROL.encargado } },
-    ],
-  },
-];
-
-const NOVEDADES_INICIALES = [
-  {
-    id: "nov_1",
-    cursoId: "cur_1",
-    titulo: "Bienvenidos a Biología Celular y Molecular",
-    mensaje:
-      "Aquí iremos publicando los avisos importantes del curso, fechas clave y recordatorios de ayudantía.",
-    autor: "Benjamín Saud",
-    rolAutor: "encargado",
-    fecha: "Ayer · 18:00",
-  },
-];
-
-const FORO_INICIALES = [
-  {
-    id: "for_1",
-    cursoId: "cur_1",
-    titulo: "¿Cómo se organiza el estudio semanal para BIO-101?",
-    pregunta:
-      "¿Conviene revisar primero la guía antes de la clase o repasar después de la ayudantía?",
-    autor: "Martina Fuentes",
-    rolAutor: "estudiante",
-    fecha: "Ayer · 19:20",
-    respuestas: [
-      {
-        id: "rep_1",
-        autor: "Tomás Contreras",
-        rolAutor: "ayudante",
-        texto:
-          "Leer un vistazo rápido antes ayuda a ubicar los conceptos y luego hacer los ejercicios de ayudantía fija lo clave.",
-        fecha: "Ayer · 20:05",
-      },
-    ],
-  },
-];
-
-const CORREOS_INICIALES = [
-  {
-    id: "cor_1",
-    cursoId: "cur_1",
-    remitenteId: "per_1",
-    remitenteNombre: "Benjamín Saud",
-    destinatariosIds: ["per_2", "per_3", "per_4"],
-    asunto: "Consulta sobre horario de ayudantía de esta semana",
-    cuerpo:
-      "Hola equipo, si necesitan coordinar dudas de la Guía 01 o revisar algún ejercicio, escríbanme por acá.",
-    fecha: "Ayer · 18:50",
-  },
-];
-
-const MATERIALES_INICIALES = [
-  {
-    id: "mat_1",
-    cursoId: "cur_1",
-    titulo: "Guía 01 — Membrana Plasmática y Transporte",
-    categoria: "Guías de ejercicios",
-    descripcion: "Conceptos clave, difusión simple/facilitada y ejercicios resueltos.",
-    autor: "Benjamín Saud",
-    anio: "2026",
-    archivoNombre: "guia-01-membrana.pdf",
-    archivoTamano: "1.4 MB",
-    archivoUrl: null,
-    publicado: true,
-    subidoPor: "Benjamín Saud",
-    fecha: "Ayer · 18:20",
-  },
-];
-
-const ENLACES_INICIALES = [
-  {
-    id: "enl_1",
-    cursoId: "cur_1",
-    titulo: "Atlas Celular Interactivo",
-    categoria: "Recursos visuales",
-    url: "https://cellbiology.katedra.cl",
-    descripcion: "Modelos visuales de organelos y procesos celulares.",
-    autor: "Sofía Aranda",
-    anio: "2026",
-    publicado: true,
-    subidoPor: "Sofía Aranda",
-    fecha: "Ayer · 18:40",
-  },
-];
-
-const CLASES_VIRTUALES_INICIALES = [
-  {
-    id: "clv_1",
-    cursoId: "cur_1",
-    titulo: "Cátedra Regular BIO-101",
-    plataforma: "Zoom",
-    enlace: "https://zoom.us/j/101010101",
-    horario: "Lun y Mié · 17:30 hrs",
-    notas: "Ingresar con nombre completo. Grabación disponible tras la sesión.",
-    activa: true,
-    autor: "Benjamín Saud",
-  },
-];
-
-const ASISTENCIAS_INICIALES = [
-  {
-    id: "asi_1",
-    cursoId: "cur_1",
-    sesion: "Sesión 01 — Introducción a la célula",
-    fechaSesion: "2026-12-09",
-    publicado: true,
-    registros: {
-      per_2: "presente",
-    },
-    autor: "Benjamín Saud",
-  },
-];
-
-const TAREAS_INICIALES = [
-  {
-    id: "tar_1",
-    cursoId: "cur_1",
-    titulo: "Tarea 01 — Esquema de transporte celular",
-    instrucciones:
-      "Sube tu esquema en PDF o imagen explicando difusión simple, facilitada y transporte activo.",
-    fechaEntrega: "2026-12-20",
-    horaLimite: "23:59",
-    archivoNombre: null,
-    archivoTamano: null,
-    archivoUrl: null,
-    publicado: true,
-    autor: "Benjamín Saud",
-    entregas: {
-      per_2: {
-        notaTexto: "Adjunto mi esquema con ejemplos de canales iónicos.",
-        archivoNombre: "esquema-transporte-martina.pdf",
-        archivoTamano: "820 KB",
-        archivoUrl: null,
-        fechaEntrega: "Ayer · 21:10",
-        comentarioDocente: "",
-      },
-    },
-  },
-];
-
-const TESTS_INICIALES = [
-  {
-    id: "tst_1",
-    cursoId: "cur_1",
-    titulo: "Control 01 — Membrana Celular y Transporte",
-    descripcion:
-      "Tienes una semana de plazo para realizarlo; una vez que lo inicies dispondrás de 20 minutos.",
-    fechaLimite: "2026-12-20",
-    horaLimite: "23:59",
-    duracionMinutos: 20,
-    publicado: true,
-    autor: "Benjamín Saud",
-    preguntas: [
-      {
-        id: "prg_1",
-        tipo: "alternativas",
-        enunciado: "¿Qué tipo de transporte molecular no requiere gasto directo de ATP?",
-        textoApoyo: "Considera el gradiente electroquímico de la molécula.",
-        imagenUrl: null,
-        imagenNombre: null,
-        puntos: 2,
-        respuestaCorrecta: "Difusión facilitada",
-        respuestasCorrectas: [],
-        alternativas: ["Difusión facilitada", "Bomba Na+/K+", "Endocitosis mediada"],
-      },
-      {
-        id: "prg_2",
-        tipo: "verdadero_falso",
-        enunciado: "El colesterol en la bicapa lipídica ayuda a modular la fluidez de la membrana.",
-        textoApoyo: "",
-        imagenUrl: null,
-        imagenNombre: null,
-        puntos: 2,
-        respuestaCorrecta: "Verdadero",
-        respuestasCorrectas: [],
-        alternativas: ["Verdadero", "Falso"],
-      },
-      {
-        id: "prg_3",
-        tipo: "desarrollo",
-        enunciado: "Explica brevemente cómo se comporta una célula animal en un medio hipertónico.",
-        textoApoyo: "Menciona el movimiento neto del agua y el aspecto celular.",
-        imagenUrl: null,
-        imagenNombre: null,
-        puntos: 4,
-        respuestaCorrecta: "",
-        respuestasCorrectas: [],
-        alternativas: [],
-      },
-    ],
-    intentosIniciados: {},
-    respuestasEstudiantes: {},
-  },
-];
-
-const VOTACIONES_INICIALES = [
-  {
-    id: "vot_1",
-    cursoId: "cur_1",
-    titulo: "¿En qué horario prefieren la ayudantía previa al certamen?",
-    descripcion:
-      "Votación rápida para coordinar el bloque de resolución de ejercicios antes de la evaluación.",
-    tipoSeleccion: "unica",
-    opciones: [
-      { id: "op_1", texto: "Miércoles 19:15 hrs" },
-      { id: "op_2", texto: "Jueves 18:30 hrs" },
-      { id: "op_3", texto: "Viernes 17:00 hrs" },
-    ],
-    votosPorPersona: {
-      per_2: ["op_2"],
-    },
-    publicado: true,
-    cerrada: false,
-    autor: "Benjamín Saud",
-    fecha: "Ayer · 20:15",
-  },
-];
+const INSTITUCIONES_INICIALES = [];
+const PERSONAS_INICIALES = [];
+const CURSOS_INICIALES = [];
+const NOVEDADES_INICIALES = [];
+const FORO_INICIALES = [];
+const CORREOS_INICIALES = [];
+const MATERIALES_INICIALES = [];
+const ENLACES_INICIALES = [];
+const CLASES_VIRTUALES_INICIALES = [];
+const ASISTENCIAS_INICIALES = [];
+const TAREAS_INICIALES = [];
+const TESTS_INICIALES = [];
+const VOTACIONES_INICIALES = [];
+const NOTAS_INICIALES = [];
+const ACTAS_INICIALES = [];
+const HISTORIAL_INICIAL = [];
 
 export function slugEvaluacion(texto = "") {
   return texto
@@ -468,82 +128,6 @@ export function slugEvaluacion(texto = "") {
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
 }
-
-const NOTAS_INICIALES = [
-  {
-    id: "not_1",
-    cursoId: "cur_1",
-    evaluacion: "Control 01",
-    slug: "control_01",
-    tipoEvaluacion: "normal",
-    categoria: "Controles",
-    fecha: "2026-12-08",
-    escala: "1.0 - 7.0",
-    observaciones: "",
-    formula: "",
-    enBlancoComoUno: false,
-    esNotaFinal: false,
-    protegidaActa: false,
-    publicado: true,
-    calificaciones: {
-      per_2: 6.2,
-    },
-    autor: "Benjamín Saud",
-  },
-  {
-    id: "not_final_cur_1",
-    cursoId: "cur_1",
-    evaluacion: "Nota Final",
-    slug: "nota_final",
-    tipoEvaluacion: "calculada",
-    categoria: "Notas para el Acta",
-    fecha: "2026-12-13",
-    escala: "1.0 - 7.0",
-    observaciones: "",
-    formula: "REDONDEAR(control_01, 1)",
-    enBlancoComoUno: false,
-    esNotaFinal: true,
-    protegidaActa: true,
-    publicado: false,
-    calificaciones: {
-      per_2: 6.2,
-    },
-    autor: "Benjamín Saud",
-  },
-];
-
-const ACTAS_INICIALES = [
-  {
-    id: "act_1",
-    cursoId: "cur_1",
-    estado: "borrador",
-    cerradaPor: null,
-    fechaCierre: null,
-    registros: [],
-    enviadosIndividuales: [],
-  },
-];
-
-const HISTORIAL_INICIAL = [
-  {
-    id: "hist_1",
-    cursoId: "cur_1",
-    servicio: "integrantes",
-    accion: "Integrante agregado",
-    detalle: "Tomás Contreras fue asignado como ayudante en el curso.",
-    actor: "Benjamín Saud",
-    fecha: "Ayer · 18:10",
-  },
-  {
-    id: "hist_2",
-    cursoId: "cur_1",
-    servicio: "administrar",
-    accion: "Servicios inicializados",
-    detalle: "Se habilitaron los servicios académicos del curso BIO-101.",
-    actor: "Benjamín Saud",
-    fecha: "Ayer · 17:55",
-  },
-];
 
 function cargarEstadoGuardado() {
   try {
@@ -1090,17 +674,20 @@ function traducirErrorFirebase(code) {
 export function AuthProvider({ children }) {
   const guardado = cargarEstadoGuardado();
 
-  const [modoGlobal, setModoGlobal] = useState(guardado?.modoGlobal || "superadmin");
+  const [modoGlobal, setModoGlobal] = useState(guardado?.modoGlobal || "persona");
+  const [esSuperAdminReal, setEsSuperAdminReal] = useState(false);
+  const [cargandoSesion, setCargandoSesion] = useState(true);
+
   const [instituciones, setInstituciones] = useState(
     guardado?.instituciones || INSTITUCIONES_INICIALES
   );
   const [institucionActivaId, setInstitucionActivaId] = useState(
-    guardado?.institucionActivaId || "inst_1"
+    guardado?.institucionActivaId || null
   );
 
   const [personas, setPersonas] = useState(guardado?.personas || PERSONAS_INICIALES);
   const [personaActivaId, setPersonaActivaId] = useState(
-    guardado?.personaActivaId || "per_1"
+    guardado?.personaActivaId || null
   );
   const [usuarioFirebase, setUsuarioFirebase] = useState(null);
 
@@ -1125,36 +712,85 @@ export function AuthProvider({ children }) {
   const [actas, setActas] = useState(guardado?.actas || ACTAS_INICIALES);
   const [historial, setHistorial] = useState(guardado?.historial || HISTORIAL_INICIAL);
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (fbUser) => {
-      setUsuarioFirebase(fbUser);
-      if (!fbUser?.email) return;
-      const correoMinuscula = fbUser.email.toLowerCase();
-      setPersonas((prev) => {
-        const coincide = prev.find((p) => (p.email || "").toLowerCase() === correoMinuscula);
-        if (coincide) {
-          setPersonaActivaId(coincide.id);
-          if (coincide.institucionId) {
-            setInstitucionActivaId(coincide.institucionId);
-          }
-          return prev;
+  async function resolverRolDesdeFirestore(fbUser) {
+    if (!fbUser) {
+      setEsSuperAdminReal(false);
+      setModoGlobal("persona");
+      setPersonaActivaId(null);
+      return { esSuperAdmin: false, datosUsuario: null };
+    }
+
+    let datosUsuario = null;
+    try {
+      const snap = await getDoc(doc(db, "usuarios", fbUser.uid));
+      if (snap.exists()) {
+        datosUsuario = snap.data();
+      }
+    } catch {
+      datosUsuario = null;
+    }
+
+    const superAdminFlag = Boolean(datosUsuario?.esSuperAdmin);
+    setEsSuperAdminReal(superAdminFlag);
+    setModoGlobal(superAdminFlag ? "superadmin" : "persona");
+
+    const correoMinuscula = (fbUser.email || "").toLowerCase();
+    const personaIdVinculada = `per_${fbUser.uid}`;
+
+    setPersonas((prev) => {
+      const coincide = prev.find(
+        (p) =>
+          p.id === personaIdVinculada ||
+          (correoMinuscula && (p.email || "").toLowerCase() === correoMinuscula)
+      );
+      if (coincide) {
+        setPersonaActivaId(coincide.id);
+        if (coincide.institucionId) {
+          setInstitucionActivaId(coincide.institucionId);
         }
-        const nuevaVinculada = {
-          id: `per_${fbUser.uid}`,
-          institucionId: institucionActivaId || "inst_1",
-          nombre: fbUser.displayName || fbUser.email.split("@")[0],
-          rut: "",
-          email: fbUser.email,
-          debeCrearPassword: false,
-          fotoUrl: fbUser.photoURL || null,
-        };
-        setPersonaActivaId(nuevaVinculada.id);
-        return [nuevaVinculada, ...prev];
-      });
+        return prev;
+      }
+
+      const nuevaVinculada = {
+        id: personaIdVinculada,
+        institucionId: datosUsuario?.institucionId || institucionActivaId || null,
+        nombre:
+          datosUsuario?.nombre ||
+          fbUser.displayName ||
+          (fbUser.email ? fbUser.email.split("@")[0] : "Usuario"),
+        rut: datosUsuario?.rut || "",
+        email: fbUser.email || "",
+        debeCrearPassword: false,
+        fotoUrl: fbUser.photoURL || null,
+      };
+
+      setPersonaActivaId(nuevaVinculada.id);
+      if (nuevaVinculada.institucionId) {
+        setInstitucionActivaId(nuevaVinculada.institucionId);
+      }
+      return [nuevaVinculada, ...prev];
     });
 
-    return () => unsub();
-  }, [institucionActivaId]);
+    return { esSuperAdmin: superAdminFlag, datosUsuario };
+  }
+
+  useEffect(() => {
+    let activo = true;
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!activo) return;
+      setCargandoSesion(true);
+      setUsuarioFirebase(fbUser);
+      await resolverRolDesdeFirestore(fbUser);
+      if (activo) {
+        setCargandoSesion(false);
+      }
+    });
+
+    return () => {
+      activo = false;
+      unsub();
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -1210,13 +846,18 @@ export function AuthProvider({ children }) {
   ]);
 
   const institucionActiva =
-    instituciones.find((i) => i.id === institucionActivaId) || instituciones[0];
+    instituciones.find((i) => i.id === institucionActivaId) || instituciones[0] || null;
 
-  const personasDeInstitucion = personas.filter((p) => p.institucionId === institucionActiva?.id);
-  const cursosDeInstitucion = cursos.filter((c) => c.institucionId === institucionActiva?.id);
+  const personasDeInstitucion = institucionActiva
+    ? personas.filter((p) => p.institucionId === institucionActiva.id)
+    : personas;
+
+  const cursosDeInstitucion = institucionActiva
+    ? cursos.filter((c) => c.institucionId === institucionActiva.id)
+    : [];
 
   const personaActiva =
-    personasDeInstitucion.find((p) => p.id === personaActivaId) ||
+    personas.find((p) => p.id === personaActivaId) ||
     personasDeInstitucion[0] ||
     null;
 
@@ -1228,7 +869,7 @@ export function AuthProvider({ children }) {
   const esAdminDeInstitucionActiva =
     Boolean(cursoActivo) &&
     cursoActivo.institucionId === institucionActiva?.id &&
-    (modoGlobal === "admin" || modoGlobal === "superadmin");
+    (modoGlobal === "admin" || (modoGlobal === "superadmin" && esSuperAdminReal));
 
   const rolEnCurso = esAdminDeInstitucionActiva
     ? "encargado"
@@ -1246,14 +887,9 @@ export function AuthProvider({ children }) {
     }
     try {
       const cred = await signInWithEmailAndPassword(auth, correoLimpio, claveLimpia);
-      const correoMinuscula = (cred.user.email || correoLimpio).toLowerCase();
-      const encontrada = personas.find((p) => (p.email || "").toLowerCase() === correoMinuscula);
-      if (encontrada) {
-        if (encontrada.institucionId) setInstitucionActivaId(encontrada.institucionId);
-        setPersonaActivaId(encontrada.id);
-      }
-      setModoGlobal("persona");
-      return { ok: true, usuario: cred.user };
+      setUsuarioFirebase(cred.user);
+      const { esSuperAdmin } = await resolverRolDesdeFirestore(cred.user);
+      return { ok: true, usuario: cred.user, esSuperAdmin };
     } catch (err) {
       return { ok: false, mensaje: traducirErrorFirebase(err?.code) };
     }
@@ -1264,7 +900,7 @@ export function AuthProvider({ children }) {
     const claveLimpia = password || "";
     const nombreLimpio = (nombre || "").trim();
     const rutLimpio = (rut || "").trim();
-    const targetInstId = institucionId || institucionActiva?.id || "inst_1";
+    const targetInstId = institucionId || institucionActiva?.id || null;
 
     if (!nombreLimpio || !correoLimpio || claveLimpia.length < 6) {
       return {
@@ -1277,17 +913,18 @@ export function AuthProvider({ children }) {
       const cred = await createUserWithEmailAndPassword(auth, correoLimpio, claveLimpia);
       await updateProfile(cred.user, { displayName: nombreLimpio });
       await setDoc(
-  doc(db, "usuarios", cred.user.uid),
-  {
-    uid: cred.user.uid,
-    nombre: nombreLimpio,
-    rut: rutLimpio,
-    email: correoLimpio.toLowerCase(),
-    institucionId: targetInstId,
-    actualizadoEn: new Date().toISOString(),
-  },
-  { merge: true }
-);
+        doc(db, "usuarios", cred.user.uid),
+        {
+          uid: cred.user.uid,
+          nombre: nombreLimpio,
+          rut: rutLimpio,
+          email: correoLimpio.toLowerCase(),
+          institucionId: targetInstId,
+          esSuperAdmin: false,
+          actualizadoEn: new Date().toISOString(),
+        },
+        { merge: true }
+      );
 
       const nueva = {
         id: `per_${cred.user.uid}`,
@@ -1300,8 +937,9 @@ export function AuthProvider({ children }) {
       };
 
       setPersonas((prev) => [nueva, ...prev]);
-      setInstitucionActivaId(targetInstId);
+      if (targetInstId) setInstitucionActivaId(targetInstId);
       setPersonaActivaId(nueva.id);
+      setEsSuperAdminReal(false);
       setModoGlobal("persona");
       return { ok: true, persona: nueva, usuario: cred.user };
     } catch (err) {
@@ -1339,6 +977,10 @@ export function AuthProvider({ children }) {
     } catch {
       // ignorar si no había sesión activa en Firebase
     }
+    setUsuarioFirebase(null);
+    setEsSuperAdminReal(false);
+    setModoGlobal("persona");
+    setCursoSeleccionadoId(null);
   }
 
   function resetearDatosPrueba() {
@@ -1349,11 +991,11 @@ export function AuthProvider({ children }) {
     } catch {
       // ignorar
     }
-    setModoGlobal("superadmin");
+    setModoGlobal(esSuperAdminReal ? "superadmin" : "persona");
     setInstituciones(INSTITUCIONES_INICIALES);
-    setInstitucionActivaId("inst_1");
+    setInstitucionActivaId(null);
     setPersonas(PERSONAS_INICIALES);
-    setPersonaActivaId("per_1");
+    setPersonaActivaId(usuarioFirebase ? `per_${usuarioFirebase.uid}` : null);
     setCursos(CURSOS_INICIALES);
     setCursoSeleccionadoId(null);
     setNovedades(NOVEDADES_INICIALES);
@@ -1416,6 +1058,9 @@ export function AuthProvider({ children }) {
       activa: true,
     };
     setInstituciones((prev) => [nueva, ...prev]);
+    if (!institucionActivaId) {
+      setInstitucionActivaId(nueva.id);
+    }
     return nueva;
   }
 
@@ -1474,6 +1119,7 @@ export function AuthProvider({ children }) {
   }
 
   function crearCurso({ codigo, nombre, horario, sala, prerrequisitosIds = [] }) {
+    if (!institucionActiva) return null;
     const codigoLimpio = (codigo || "").trim().toUpperCase();
     const mismaInstMismoCodigo = cursos.filter(
       (c) => c.institucionId === institucionActiva.id && c.codigo === codigoLimpio
@@ -1511,7 +1157,7 @@ export function AuthProvider({ children }) {
   function registrarPersona({ nombre, rut, email, debeCrearPassword = true }) {
     const nueva = {
       id: `per_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      institucionId: institucionActiva.id,
+      institucionId: institucionActiva?.id || null,
       nombre: nombre.trim(),
       rut: (rut || "").trim(),
       email: email.trim(),
@@ -2069,7 +1715,7 @@ export function AuthProvider({ children }) {
       id: `asi_${Date.now()}`,
       cursoId: cursoActivo.id,
       sesion: sesion.trim(),
-      fechaSesion: fechaSesion || "2026-12-13",
+      fechaSesion: fechaSesion || new Date().toISOString().slice(0, 10),
       publicado: estaPublicado,
       registros: registros || {},
       autor,
@@ -2865,7 +2511,8 @@ export function AuthProvider({ children }) {
   }
 
   function cerrarActaCurso(registrosCalculados) {
-    const targetCursoId = cursoActivo?.id || "cur_1";
+    const targetCursoId = cursoActivo?.id;
+    if (!targetCursoId) return;
     const actor = personaActiva?.nombre || institucionActiva?.adminsDelegados?.[0]?.nombre || "Encargado";
     setActas((prev) => {
       const existe = prev.some((a) => a.cursoId === targetCursoId);
@@ -2907,7 +2554,8 @@ export function AuthProvider({ children }) {
   }
 
   function reabrirActaCurso() {
-    const targetCursoId = cursoActivo?.id || "cur_1";
+    const targetCursoId = cursoActivo?.id;
+    if (!targetCursoId) return;
     setActas((prev) => {
       const existe = prev.some((a) => a.cursoId === targetCursoId);
       if (existe) {
@@ -2939,8 +2587,8 @@ export function AuthProvider({ children }) {
   }
 
   function toggleEnvioIndividualActa(personaId, enviar = true) {
-    const targetCursoId = cursoActivo?.id || "cur_1";
-    if (!personaId) return;
+    const targetCursoId = cursoActivo?.id;
+    if (!targetCursoId || !personaId) return;
     setActas((prev) => {
       const existe = prev.some((a) => a.cursoId === targetCursoId);
       if (!existe) {
@@ -2986,9 +2634,12 @@ export function AuthProvider({ children }) {
       value={{
         modoGlobal,
         setModoGlobal,
+        esSuperAdminReal,
+        cargandoSesion,
         instituciones,
         institucionActiva,
         setInstitucionActiva: (inst) => {
+          if (!inst?.id) return;
           setInstitucionActivaId(inst.id);
           setCursoSeleccionadoId(null);
           const primeraPersona = personas.find((p) => p.institucionId === inst.id);
